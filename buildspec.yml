@@ -1,7 +1,7 @@
 version: 0.2
 
-# So với Lab 4: thêm bước tạo file imagedefinitions.json làm output artifact
-# cho action deploy "Amazon ECS" (rolling update) trong CodePipeline
+# So với Lab 6: thêm imageDetail.json, đưa appspec.yaml và taskdef.json (có sẵn trong repo)
+# vào output artifact cho action deploy "Amazon ECS (Blue/Green)" – CodeDeploy
 env:
   variables:
     IMAGE_REPO_NAME: nodejs-random-color
@@ -29,9 +29,17 @@ phases:
       - docker push $REPOSITORY_URI:$COMMIT_HASH
       - echo Writing imagedefinitions.json...
       - printf '[{"name":"%s","imageUri":"%s"}]' $CONTAINER_NAME $REPOSITORY_URI:$COMMIT_HASH > imagedefinitions.json
-      - cat imagedefinitions.json
+      - echo Writing imageDetail.json...
+      - printf '{"ImageURI":"%s"}' $REPOSITORY_URI:$COMMIT_HASH > imageDetail.json
+      - cat imageDetail.json
+      - echo Replacing AWS_ACCOUNT_ID placeholder in taskdef.json...
+      - sed -i "s/<AWS_ACCOUNT_ID>/$AWS_ACCOUNT_ID/g" taskdef.json
+      - cat taskdef.json
       - echo Build completed on `date`
 
 artifacts:
   files:
     - imagedefinitions.json
+    - imageDetail.json
+    - appspec.yaml
+    - taskdef.json
